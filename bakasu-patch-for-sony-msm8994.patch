@@ -1,0 +1,45 @@
+diff --git a/KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c b/KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c
+index a37b1d0c..fa9b6a39 100644
+--- a/KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c
++++ b/KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c
+@@ -463,7 +463,7 @@ int __nocfi ksu_handle_selinux_inode_setxattr(struct dentry *dentry, const char
+ #endif
+ {
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0) || defined(KSU_HAS_D_INODE)
+-    struct inode *inode = d_backing_inode(dentry);
++    struct inode *inode = d_inode(dentry);
+ #else
+     struct inode *inode = dentry->d_inode;
+ #endif
+diff --git a/KernelSU/kernel/preinit/runner/nolibc/sys.h b/KernelSU/kernel/preinit/runner/nolibc/sys.h
+index 2c637c3e..841632ad 100644
+--- a/KernelSU/kernel/preinit/runner/nolibc/sys.h
++++ b/KernelSU/kernel/preinit/runner/nolibc/sys.h
+@@ -352,17 +352,21 @@ pid_t sys_vfork(void)
+ {
+ #if defined(__NR_vfork)
+ 	return my_syscall0(__NR_vfork);
+-#elif defined(__NR_clone3)
++#elif defined(__NR_clone)
++    return my_syscall5(__NR_clone,
++                       CLONE_VM | CLONE_VFORK | SIGCHLD,
++                       0, 0, 0, 0);
++//#elif defined(__NR_clone3)
+ 	/*
+ 	 * clone() could be used but has different argument orders per
+ 	 * architecture.
+ 	 */
+-	struct clone_args args = {
+-		.flags		= CLONE_VM | CLONE_VFORK,
+-		.exit_signal	= SIGCHLD,
+-	};
++//	struct clone_args args = {
++//		.flags		= CLONE_VM | CLONE_VFORK,
++//		.exit_signal	= SIGCHLD,
++//	};
+ 
+-	return my_syscall2(__NR_clone3, &args, sizeof(args));
++//	return my_syscall2(__NR_clone3, &args, sizeof(args));
+ #else
+ 	return __nolibc_enosys(__func__);
+ #endif
